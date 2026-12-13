@@ -1,0 +1,82 @@
+pip install pyodbc PyQt6
+
+Final step: 
+
+pyinstaller --noconsole --onefile --icon="grodd_icon.ico" --name "GRODD Tasks Tracker" grodd_tracker.py
+
+and 
+
+3.  Open the `dist` folder, right-click **`GRODD Tasks Tracker.exe`**, and send a shortcut to your **Desktop**.
+4.  Press **`Win + R`**, type **`shell:startup`**, and paste a copy of that shortcut inside so GRODD launches automatically every time you boot up your laptop.
+
+
+SQL AUTH if needed 
+
+However, if you specifically want a dedicated SQL Server username and password (for example, grodd_user), follow these 3 steps in SSMS:
+
+Step 1: Enable Mixed Mode Authentication
+
+By default, SQL Server often blocks username/password logins unless Mixed Mode is turned on:
+1. Open SSMS and right-click your Server Name at the very top of the Object Explorer > Properties.
+2. Go to the Security tab on the left.
+3. Under Server authentication, select SQL Server and Windows Authentication mode and click OK.
+4. Right-click your Server Name again and click Restart so the change takes effect.
+
+Step 2: Create the SQL Login & Grant Access
+
+Open a New Query window in SSMS and run this script (replace GroddStrongPass@123 with your preferred password):
+
+USE master;
+GO
+
+-- 1. Create the SQL Login
+CREATE LOGIN grodd_user WITH PASSWORD = N'GroddStrongPass@123', CHECK_POLICY = OFF;
+GO
+
+-- 2. Give it full permissions on GroddTasksDB
+USE GroddTasksDB;
+GO
+CREATE USER grodd_user FOR LOGIN grodd_user;
+ALTER ROLE db_owner ADD MEMBER grodd_user;
+GO
+
+
+
+Step 3: Update SQL_CONFIG in grodd_tracker.py
+
+Open grodd_tracker.py and update lines 21–27 to use your new credentials before building the .exe:
+
+SQL_CONFIG = {
+    "server": "localhost",
+    "database": "GroddTasksDB",
+    "use_windows_auth": False,
+    "username": "grodd_user",
+    "password": "GroddStrongPass@123"
+}
+
+
+
+How to Set Up Table-Level Access in SSMS
+
+If you want a SQL user to only see and use dbo.Tasks and dbo.AppSettings (while hiding or blocking other tables in the database), run this in SSMS:
+
+USE GroddTasksDB;
+GO
+
+-- 1. Create the user without db_owner privileges
+CREATE USER grodd_restricted FOR LOGIN grodd_user;
+GO
+
+-- 2. Grant access ONLY to the specific tables GRODD needs
+GRANT SELECT, INSERT, UPDATE, DELETE ON dbo.Tasks TO grodd_restricted;
+GRANT SELECT, INSERT, UPDATE, DELETE ON dbo.AppSettings TO grodd_restricted;
+GO
+
+-- (Optional) Explicitly block a sensitive table so it stays hidden and inaccessible
+DENY SELECT, INSERT, UPDATE, DELETE ON dbo.SensitiveTable TO grodd_restricted;
+GO
+
+
+To check exact permissions for your current login in SSMS, run:
+
+SELECT * FROM fn_my_permissions(NULL, 'DATABASE');
