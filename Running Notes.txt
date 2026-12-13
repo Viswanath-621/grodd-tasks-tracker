@@ -80,3 +80,17 @@ GO
 To check exact permissions for your current login in SSMS, run:
 
 SELECT * FROM fn_my_permissions(NULL, 'DATABASE');
+
+
+GIT steps : 
+
+Create Repo in browser and copy link of repo 
+
+in vscode follow these 
+
+git init
+git add .
+git commit -m "Initial commit: GRODD Tasks Tracker desktop app"
+git branch -M main
+git remote add origin https://github.com/Viswanath-621/grodd-tasks-tracker.git
+git push -u origin main
